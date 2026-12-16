@@ -93,6 +93,17 @@ img{display:block}
 .sg .row{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-top:8px;font:400 20px/1.2 var(--serif)}
 .sg .row .pz{display:none}.sg .row .vp{color:var(--bur)}.sg .row .q{color:var(--rojo)}
 .sg .row .q[aria-disabled=true]{opacity:.45;pointer-events:none}
+#tst{position:fixed;left:50%;bottom:28px;z-index:99;transform:translate(-50%,12px);max-width:calc(100% - 32px);padding:12px 18px;border-radius:999px;background:#400615;color:#F4F0EC;font:500 14px/1.3 'Instrument Sans',sans-serif;text-align:center;opacity:0;pointer-events:none;transition:opacity .3s,transform .3s}
+#tst.on{opacity:1;transform:translate(-50%,0)}
+#igS{position:fixed;inset:0;z-index:98;display:grid;place-items:center;padding:20px;background:rgba(30,3,10,.55);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);opacity:0;visibility:hidden;transition:opacity .25s,visibility 0s .25s}
+#igS.on{opacity:1;visibility:visible;transition:opacity .25s}
+#igS .box{width:min(100%,420px);display:grid;gap:12px;padding:26px 22px 18px;background:var(--beige);color:var(--bur);border-radius:18px;box-shadow:0 24px 60px rgba(20,2,6,.35);transform:scale(.96);transition:transform .25s;font:15px/1.4 var(--sans)}
+#igS.on .box{transform:none}
+#igS h3{margin:0;font:400 30px/1.05 var(--serif);text-align:center;white-space:nowrap}#igS h3 span{display:inline-block}
+#igS p{margin:0 auto;color:var(--suave);font-size:14px;text-align:justify;text-align-last:center;-webkit-hyphens:none;hyphens:none;word-break:normal;overflow-wrap:normal}#igS p b{color:var(--bur);font-weight:600}
+#igS textarea{width:100%;resize:none;padding:12px 14px;border:1px solid rgba(64,6,21,.2);border-radius:12px;background:#fff;color:var(--bur);font:16px/1.4 var(--sans);text-align:center}
+#igS .go{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:999px;background:var(--bur);color:var(--beige);text-decoration:none;font-weight:500}
+#igS .cl{min-height:44px;border:0;background:none;color:var(--bur);font:500 14px var(--sans)}
 .sg .tag{position:absolute;left:var(--mx);top:calc(var(--hy) + var(--hh) + 14px);padding:4px 9px;background:var(--rojo);color:var(--beige);font-size:10.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase}
 .sg.sold .ph img{filter:grayscale(.8);opacity:.75}
 @media(min-width:900px){
@@ -161,6 +172,46 @@ let L = [], openId = null;
 const price = c => c.precio ? String(c.precio).replace(/\s*€$/, '') + ' €' : 'Precio a consultar';
 const waNum = () => (D.ajustes.whatsapp || '').replace(/\D/g, '');
 const igUser = () => (D.ajustes.instagram || '').replace(/^@/, '').trim();
+const msgFor = c => `Hola, estaría interesado en la pieza ${c.nombre}.`;
+/* Instagram no admite texto preparado en el enlace: se copia al portapapeles y se avisa para pegarlo */
+function copyMsg(t) {
+  let ok = false;
+  const a = document.createElement('textarea'); a.value = t; a.setAttribute('readonly', ''); a.style.cssText = 'position:fixed;top:0;left:0;opacity:0;font-size:16px';
+  document.body.appendChild(a); a.focus(); a.select(); a.setSelectionRange(0, t.length);
+  try { ok = document.execCommand('copy'); } catch (_) {}
+  a.remove();
+  try { navigator.clipboard && navigator.clipboard.writeText(t).catch(() => {}); } catch (_) {}
+  return ok;
+}
+function toast(t) {
+  let el = document.getElementById('tst');
+  if (!el) { el = document.createElement('div'); el.id = 'tst'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
+  el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 4200);
+}
+/* «La quiero» por Instagram: ventanita con el mensaje a la vista y un botón que lo copia y abre el chat */
+function igSheet(msg, href) {
+  let el = document.getElementById('igS');
+  if (!el) { el = document.createElement('div'); el.id = 'igS'; document.body.appendChild(el); }
+  el.innerHTML = `<div class="box" role="dialog" aria-modal="true" aria-labelledby="igT"><h3 id="igT"><span>Escríbenos por Instagram</span></h3><p>Al pulsar el botón, este mensaje se copia y se abre Instagram. Allí solo tienes que <b>pegarlo</b> en el chat y enviarlo.</p><textarea readonly rows="2">${esc(msg)}</textarea><a class="go" href="${esc(href)}" target="_blank" rel="noopener">Consultar por esta pieza</a><button type="button" class="cl">Cerrar</button></div>`;
+  el.classList.add('on');
+  const close = () => el.classList.remove('on');
+  el.querySelector('.cl').onclick = close;
+  el.onclick = e => { if (e.target === el) close(); };
+  el.querySelector('textarea').onfocus = e => e.target.select();
+  el.querySelector('.go').onclick = () => { copyMsg(msg); toast('Mensaje copiado: pégalo en el chat'); setTimeout(close, 400); };
+  /* El texto mide exactamente lo mismo que el titular */
+  const fit = () => { const h = el.querySelector('h3'), sp = h.firstChild, p = el.querySelector('p'), w = h.clientWidth; if (!w) return; h.style.fontSize = ''; if (sp.offsetWidth > w) h.style.fontSize = (30 * w / sp.offsetWidth) + 'px'; p.style.width = sp.offsetWidth + 'px'; };
+  fit(); document.fonts && document.fonts.ready.then(fit); igSheet.fit = fit;
+  setTimeout(() => el.querySelector('.go').focus({preventScroll: true}), 50);
+}
+const igOpen = e => {
+  const a = e.target.closest && e.target.closest('a.q[data-ig]'); if (!a) return;
+  if (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return;
+  e.preventDefault(); e.stopPropagation(); igSheet(a.dataset.msg, a.dataset.ig);
+};
+window.addEventListener('click', igOpen, true);
+window.addEventListener('resize', () => igSheet.fit && igSheet.fit());
+window.addEventListener('keydown', igOpen, true);
 const contact = txt => waNum() ? 'https://wa.me/' + waNum() + '?text=' + encodeURIComponent(txt) : igUser() ? 'https://ig.me/m/' + encodeURIComponent(igUser()) : '';
 const brands = () => [...D.marcas, ...new Set(D.corbatas.filter(c => !D.marcas.includes(c.marca)).map(c => c.marca))];
 const rank = c => c.estado === 'vendida' ? 2 : c.nueva ? 0 : 1;
@@ -212,14 +263,14 @@ const cat = Carousel($('cCar'), $('cTr'), $('cP'), $('cN'), i => { const c = L[i
 function slide(c) {
   const f = img(c.fotos[0]), sold = c.estado === 'vendida';
   const tag = sold ? 'Vendida' : c.estado === 'reservada' ? 'Reservada' : '';
-  const link = sold ? '' : contact(`Hola, me interesa la corbata ${c.nombre} de ${c.marca} que he visto en vuestro catálogo.`);
+  const link = sold ? '' : contact(msgFor(c));
   const med = [c.ancho && `Ancho de pala ${c.ancho} cm`, c.largo && `largo ${c.largo} cm`].filter(Boolean).join(' · ');
   const ey = [c.tejido, 'Pieza única'].filter(Boolean).join(' · ');
   return `<article class="sg${sold ? ' sold' : ''}" aria-label="${esc(c.nombre)}">
     <button class="ph" data-p="${esc(c.id)}" aria-label="Ver producto: ${esc(c.nombre)}">${f ? `<img src="${esc(f)}" alt="" draggable="false">` : NONE}</button>
     <div class="gt"></div><div class="gb"></div>${tag ? `<span class="tag">${tag}</span>` : ''}
     <div class="fi"><span class="ey">${esc(ey)}</span><h2>${esc(c.nombre)}</h2>${c.desc ? `<p class="ds">${esc(c.desc)}</p>` : ''}${med ? `<span class="md">${esc(med)}</span>` : ''}
-      <div class="row"><span class="pz">${sold ? 'Vendida' : esc(price(c))}</span><button class="lnk vp" data-p="${esc(c.id)}">Ver producto</button><a class="lnk q" ${link ? `href="${esc(link)}" target="_blank" rel="noopener"` : 'aria-disabled="true"'}>${sold ? 'Vendida' : c.estado === 'reservada' ? 'Preguntar' : 'La quiero'}</a></div></div></article>`;
+      <div class="row"><span class="pz">${sold ? 'Vendida' : esc(price(c))}</span><button class="lnk vp" data-p="${esc(c.id)}">Ver producto</button><a class="lnk q" data-msg="${esc(msgFor(c))}" ${!link ? 'aria-disabled="true"' : waNum() ? `href="${esc(link)}" target="_blank" rel="noopener"` : `data-ig="${esc(link)}" role="button" tabindex="0"`}>${sold ? 'Vendida' : c.estado === 'reservada' ? 'Preguntar' : 'La quiero'}</a></div></div></article>`;
 }
 function render(keepId) {
   const id = keepId || (L[cat.index()] && L[cat.index()].id);
