@@ -51,15 +51,13 @@ img{display:block}
 .hd .home{display:flex;align-items:center;gap:0;background:none;border:0;padding:0;color:inherit;font:inherit;cursor:pointer;height:var(--hh)}
 .hd .home .lg{width:var(--lw);height:auto;aspect-ratio:606/74}
 .hd .home .c1{display:none}
+.hd .bk,.hd .nm{transition:color .3s}
 .hd .bk{display:flex;align-items:center;gap:8px;height:var(--hh);background:none;border:0;padding:0;color:inherit;font:400 var(--bf) var(--serif);cursor:pointer}
 .hd .bk svg{width:9px;height:18px}.hd .bk path{fill:none;stroke:currentColor;stroke-width:1.3}
 .hd .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media(min-width:900px){
-.hd.cat{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
-.hd.cat .home{display:contents}
-.hd.cat .home .c1{display:flex;align-items:center;cursor:pointer}
-.hd.cat .home .lg{grid-column:3;justify-self:center;cursor:pointer}
-.hd.cat .nm{grid-column:4;text-align:right}
+.hd.cat .home .lg{width:clamp(140px,11.7vw,168px);cursor:pointer}
+.hd.cat .nm{display:none}
 }
 /* Carrusel genérico */
 .car{position:absolute;inset:0;overflow:hidden;touch-action:pan-y;user-select:none;-webkit-user-select:none}
@@ -99,6 +97,9 @@ img{display:block}
 .sg.sold .ph img{filter:grayscale(.8);opacity:.75}
 @media(min-width:900px){
 .sg .gt{height:150px;background:linear-gradient(rgba(64,5,20,.42),rgba(64,5,20,0))}
+.sg .ph{background:#F1F0EE}
+.sg .ph img,#pD .pf.cv img{object-position:50% 72%}
+.sg .ph::after{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 46% 68% at 84% 80%,rgba(241,240,238,.95) 0%,rgba(241,240,238,.9) 52%,rgba(241,240,238,0) 100%);pointer-events:none}
 .sg .gb{display:none}
 .sg .fi{left:auto;right:clamp(48px,6.7vw,128px);bottom:calc(clamp(28px,4vh,48px) + var(--eb,0px));width:min(380px,32vw);gap:10px}
 .sg .ey{font-size:14px}
@@ -106,7 +107,7 @@ img{display:block}
 .sg .ds{font-size:clamp(15px,1.25vw,18px);-webkit-line-clamp:5}
 .sg .md{font-size:clamp(14px,1.15vw,17px);margin-top:0}
 .sg .row{margin-top:14px;font-size:clamp(21px,1.8vw,26px)}
-.sg .row .pz{display:block}.sg .row .vp{display:none}
+.sg .row .pz{display:none}.sg .row .vp{display:block}
 }
 </style>
 <section id="cat" aria-label="Catálogo de corbatas" aria-roledescription="carrusel">
@@ -132,7 +133,7 @@ img{display:block}
 #pV{display:none}
 #pD{display:block;position:absolute;inset:0}
 #pD .tr{gap:0}
-#pD .tr>.pf{border-right:clamp(12px,1.7vw,27px) solid #fff}
+#pD::before{content:'';position:absolute;inset:0 0 auto;height:150px;z-index:1;background:linear-gradient(rgba(64,5,20,.42),rgba(64,5,20,0));pointer-events:none}
 }
 </style>
 <div id="prod" role="dialog" aria-modal="true" aria-labelledby="pNm">
@@ -232,14 +233,44 @@ function goTo(id) { render(id); }
 $('cat').addEventListener('click', e => { const p = e.target.closest('[data-p]'); if (p) openProd(p.dataset.p); });
 
 /* ---------- Página de producto ---------- */
-const pc = Carousel($('pCar'), $('pTr'), $('pP'), $('pN'));
+let curPics = [];
+/* El nombre y «Catálogo» cambian de burdeos a crema según lo oscura que sea la foto debajo */
+function tone(u) {
+  const els = [$('pX'), $('pNm')];
+  els.forEach(e => { e.style.color = ''; e.style.textShadow = ''; });
+  if (!u) return;
+  const im = new Image();
+  im.onload = () => {
+    try {
+      const vw = innerWidth, vh = innerHeight, iw = im.naturalWidth, ih = im.naturalHeight;
+      const sc = Math.max(vw / iw, vh / ih), ox = (vw - iw * sc) / 2, oy = (vh - ih * sc) / 2;
+      const cv = document.createElement('canvas'); cv.width = 24; cv.height = 8;
+      const cx = cv.getContext('2d', {willReadFrequently: true});
+      els.forEach(e => {
+        const r = e.getBoundingClientRect(); if (!r.width) return;
+        cx.clearRect(0, 0, 24, 8);
+        cx.drawImage(im, (r.left - ox) / sc, (r.top - oy) / sc, r.width / sc, r.height / sc, 0, 0, 24, 8);
+        const d = cx.getImageData(0, 0, 24, 8).data; let L = 0;
+        for (let k = 0; k < d.length; k += 4) L += .2126 * d[k] + .7152 * d[k + 1] + .0722 * d[k + 2];
+        L /= (d.length / 4) * 255;
+        const light = L < .78;
+        e.style.color = light ? '#F4F0EC' : '';
+        e.style.textShadow = light ? '0 1px 12px rgba(64,6,21,.55)' : '';
+      });
+    } catch (_) {}
+  };
+  im.src = u;
+}
+const pc = Carousel($('pCar'), $('pTr'), $('pP'), $('pN'), i => tone(curPics[i]));
+$('pV').addEventListener('scroll', () => { const v = $('pV'); tone(curPics[Math.round(v.scrollTop / (v.clientHeight || 1))]); }, {passive: true});
 function openProd(id) {
   const c = D.corbatas.find(x => x.id === id); if (!c) return;
   openId = id;
-  const all = c.fotos.map(img).filter(Boolean), f = all.length > 1 ? all.slice(1) : all;
+  const all = c.fotos.map(img).filter(Boolean), f = all;
   const pics = f.length ? f : [''];
-  const fig = (u, j) => `<div class="pf">${u ? `<img src="${esc(u)}" alt="${esc(c.nombre)}, foto ${j + 1} de ${pics.length}" draggable="false">` : NONE}</div>`;
-  pc.load(pics.map(fig), 2);
+  const fig = (u, j) => `<div class="pf${j ? '' : ' cv'}">${u ? `<img src="${esc(u)}" alt="${esc(c.nombre)}, foto ${j + 1} de ${pics.length}" draggable="false">` : NONE}</div>`;
+  curPics = pics;
+  pc.load(pics.map(fig), 1);
   $('pV').innerHTML = pics.map((u, j) => `<div class="pf">${u ? `<img src="${esc(u)}" alt="${esc(c.nombre)}, foto ${j + 1} de ${pics.length}">` : NONE}${pics.length > 1 ? `<button class="dn" data-dn="${(j + 1) % pics.length}" aria-label="${j === pics.length - 1 ? 'Volver a la primera foto' : 'Siguiente foto'}">${DOWN}</button>` : ''}</div>`).join('');
   $('pNm').textContent = c.nombre;
   $('prod').classList.add('open'); $('pV').scrollTop = 0;
