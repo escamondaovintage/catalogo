@@ -235,7 +235,7 @@ $('cat').addEventListener('click', e => { const p = e.target.closest('[data-p]')
 /* ---------- Página de producto ---------- */
 let curPics = [];
 /* El nombre y «Catálogo» cambian de burdeos a crema según lo oscura que sea la foto debajo */
-function tone(u) {
+function tone(u, py = .5) {
   const els = [$('pX'), $('pNm')];
   els.forEach(e => { e.style.color = ''; e.style.textShadow = ''; });
   if (!u) return;
@@ -243,7 +243,7 @@ function tone(u) {
   im.onload = () => {
     try {
       const vw = innerWidth, vh = innerHeight, iw = im.naturalWidth, ih = im.naturalHeight;
-      const sc = Math.max(vw / iw, vh / ih), ox = (vw - iw * sc) / 2, oy = (vh - ih * sc) / 2;
+      const sc = Math.max(vw / iw, vh / ih), ox = (vw - iw * sc) / 2, oy = (vh - ih * sc) * py;
       const cv = document.createElement('canvas'); cv.width = 24; cv.height = 8;
       const cx = cv.getContext('2d', {willReadFrequently: true});
       els.forEach(e => {
@@ -253,7 +253,7 @@ function tone(u) {
         const d = cx.getImageData(0, 0, 24, 8).data; let L = 0;
         for (let k = 0; k < d.length; k += 4) L += .2126 * d[k] + .7152 * d[k + 1] + .0722 * d[k + 2];
         L /= (d.length / 4) * 255;
-        const light = L < .78;
+        const light = L < .6;
         e.style.color = light ? '#F4F0EC' : '';
         e.style.textShadow = light ? '0 1px 12px rgba(64,6,21,.55)' : '';
       });
@@ -261,7 +261,7 @@ function tone(u) {
   };
   im.src = u;
 }
-const pc = Carousel($('pCar'), $('pTr'), $('pP'), $('pN'), i => tone(curPics[i]));
+const pc = Carousel($('pCar'), $('pTr'), $('pP'), $('pN'), i => tone(curPics[i], i ? .5 : .72));
 $('pV').addEventListener('scroll', () => { const v = $('pV'); tone(curPics[Math.round(v.scrollTop / (v.clientHeight || 1))]); }, {passive: true});
 function openProd(id) {
   const c = D.corbatas.find(x => x.id === id); if (!c) return;
