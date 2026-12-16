@@ -51,7 +51,9 @@ img{display:block}
 .hd .home{display:flex;align-items:center;gap:0;background:none;border:0;padding:0;color:inherit;font:inherit;cursor:pointer;height:var(--hh)}
 .hd .home .lg{width:var(--lw);height:auto;aspect-ratio:606/74}
 .hd .home .c1{display:none}
-.hd .bk,.hd .nm{transition:color .3s}
+.hd .bk,.hd .nm{transition:color .3s,background-color .3s}
+/* Velo crema superior fijo, como el de abajo del catálogo */
+#prod::after{content:'';position:absolute;inset:0 0 auto;height:calc(var(--hy) + var(--hh) + 120px);z-index:4;pointer-events:none;background:linear-gradient(#F4F0EC,rgba(244,240,236,.94) 30%,rgba(244,240,236,.6) 62%,rgba(244,240,236,0))}
 .hd .bk{display:flex;align-items:center;gap:8px;height:var(--hh);background:none;border:0;padding:0;color:inherit;font:400 var(--bf) var(--serif);cursor:pointer}
 .hd .bk svg{width:9px;height:18px}.hd .bk path{fill:none;stroke:currentColor;stroke-width:1.3}
 .hd .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -137,6 +139,8 @@ img{display:block}
 #pV::-webkit-scrollbar{display:none}
 #pV .pf{position:relative;height:100%;scroll-snap-align:start;scroll-snap-stop:always}
 .dn{position:absolute;left:50%;bottom:calc(var(--sb) + 14px);transform:translateX(-50%);width:56px;height:40px;border:0;background:none;color:var(--bur);padding:0;display:grid;place-items:center;cursor:pointer}
+.dn{transition:opacity .35s}.dn svg{animation:dnb 1.8s ease-in-out infinite}#pV.scr .dn{opacity:0;pointer-events:none}
+@keyframes dnb{0%,100%{transform:translateY(0);opacity:.75}50%{transform:translateY(7px);opacity:1}}
 .dn svg{width:28px;height:12px}.dn path{fill:none;stroke:currentColor;stroke-width:1.2}
 #pD{display:none}
 @media(min-width:900px){
@@ -144,7 +148,6 @@ img{display:block}
 #pV{display:none}
 #pD{display:block;position:absolute;inset:0}
 #pD .tr{gap:0}
-#pD::before{content:'';position:absolute;inset:0 0 auto;height:150px;z-index:1;background:linear-gradient(rgba(64,5,20,.42),rgba(64,5,20,0));pointer-events:none}
 }
 </style>
 <div id="prod" role="dialog" aria-modal="true" aria-labelledby="pNm">
@@ -288,7 +291,7 @@ let curPics = [];
 /* El nombre y «Catálogo» cambian de burdeos a crema según lo oscura que sea la foto debajo */
 function tone(u, py = .5) {
   const els = [$('pX'), $('pNm')];
-  els.forEach(e => { e.style.color = ''; e.style.textShadow = ''; });
+  const hd = $('pX').parentElement; hd.classList.remove('dk'); $('prod').classList.remove('dk');
   if (!u) return;
   const im = new Image();
   im.onload = () => {
@@ -297,23 +300,23 @@ function tone(u, py = .5) {
       const sc = Math.max(vw / iw, vh / ih), ox = (vw - iw * sc) / 2, oy = (vh - ih * sc) * py;
       const cv = document.createElement('canvas'); cv.width = 24; cv.height = 8;
       const cx = cv.getContext('2d', {willReadFrequently: true});
-      els.forEach(e => {
-        const r = e.getBoundingClientRect(); if (!r.width) return;
+      /* Basta con que una de las dos zonas sea oscura para que «‹ Catálogo» y el nombre cambien juntos */
+      const light = els.some(e => {
+        const r = e.getBoundingClientRect(); if (!r.width) return false;
         cx.clearRect(0, 0, 24, 8);
         cx.drawImage(im, (r.left - ox) / sc, (r.top - oy) / sc, r.width / sc, r.height / sc, 0, 0, 24, 8);
-        const d = cx.getImageData(0, 0, 24, 8).data; let L = 0;
-        for (let k = 0; k < d.length; k += 4) L += .2126 * d[k] + .7152 * d[k + 1] + .0722 * d[k + 2];
-        L /= (d.length / 4) * 255;
-        const light = L < .6;
-        e.style.color = light ? '#F4F0EC' : '';
-        e.style.textShadow = light ? '0 1px 12px rgba(64,6,21,.55)' : '';
+        const d = cx.getImageData(0, 0, 24, 8).data, n = d.length / 4; let L = 0, Q = 0;
+        for (let k = 0; k < d.length; k += 4) { const y = (.2126 * d[k] + .7152 * d[k + 1] + .0722 * d[k + 2]) / 255; L += y; Q += y * y; }
+        L /= n; const sd = Math.sqrt(Math.max(0, Q / n - L * L));
+        return L < .6 || sd > .12; /* zona oscura o con mucho estampado */
       });
+      hd.classList.toggle('dk', light); $('prod').classList.toggle('dk', light);
     } catch (_) {}
   };
   im.src = u;
 }
 const pc = Carousel($('pCar'), $('pTr'), $('pP'), $('pN'), i => tone(curPics[i], i ? .5 : .72));
-$('pV').addEventListener('scroll', () => { const v = $('pV'); tone(curPics[Math.round(v.scrollTop / (v.clientHeight || 1))]); }, {passive: true});
+$('pV').addEventListener('scroll', () => { const v = $('pV'); v.classList.toggle('scr', v.scrollTop > 8); tone(curPics[Math.round(v.scrollTop / (v.clientHeight || 1))]); }, {passive: true});
 function openProd(id) {
   const c = D.corbatas.find(x => x.id === id); if (!c) return;
   openId = id;
@@ -322,9 +325,9 @@ function openProd(id) {
   const fig = (u, j) => `<div class="pf${j ? '' : ' cv'}">${u ? `<img src="${esc(u)}" alt="${esc(c.nombre)}, foto ${j + 1} de ${pics.length}" draggable="false">` : NONE}</div>`;
   curPics = pics;
   pc.load(pics.map(fig), 1);
-  $('pV').innerHTML = pics.map((u, j) => `<div class="pf">${u ? `<img src="${esc(u)}" alt="${esc(c.nombre)}, foto ${j + 1} de ${pics.length}">` : NONE}${pics.length > 1 ? `<button class="dn" data-dn="${(j + 1) % pics.length}" aria-label="${j === pics.length - 1 ? 'Volver a la primera foto' : 'Siguiente foto'}">${DOWN}</button>` : ''}</div>`).join('');
+  $('pV').innerHTML = pics.map((u, j) => `<div class="pf">${u ? `<img src="${esc(u)}" alt="${esc(c.nombre)}, foto ${j + 1} de ${pics.length}">` : NONE}${pics.length > 1 && !j ? `<button class="dn" data-dn="1" aria-label="Ver más fotos">${DOWN}</button>` : ''}</div>`).join('');
   $('pNm').textContent = c.nombre;
-  $('prod').classList.add('open'); $('pV').scrollTop = 0;
+  $('prod').classList.add('open'); $('pV').scrollTop = 0; $('pV').classList.remove('scr');
   setTimeout(() => $('pX').focus({preventScroll: true}), 60);
 }
 function closeProd() { $('prod').classList.remove('open'); openId = null; }
