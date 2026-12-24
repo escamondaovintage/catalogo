@@ -14,42 +14,6 @@
   ],
   "corbatas": [
     {
-      "id": "c1",
-      "marca": "Pierre Balmain",
-      "nombre": "Rosetas florales",
-      "tejido": "Seda",
-      "desc": "Sarga de seda estampada con rosetas crema sobre rombos mostaza, cruzados por barras en burdeos y gris. Un dibujo geométrico de color cálido que funciona con traje gris, azul marino o marrón.",
-      "ancho": "",
-      "largo": "",
-      "precio": "",
-      "estado": "disponible",
-      "nueva": true,
-      "fotos": [
-        "fotos/rombos-burdeos-1.jpg",
-        "fotos/rombos-burdeos-2.jpg",
-        "fotos/rombos-burdeos-3.jpg",
-        "fotos/rombos-burdeos-4.jpg"
-      ]
-    },
-    {
-      "id": "cmxuo8my4",
-      "marca": "Emporio Armani",
-      "nombre": "Rombos Verdes",
-      "tejido": "Seda",
-      "desc": "Sarga de seda con rombos verdes estampados que atrapan la luz sin perder sobriedad. Un motivo de aire clásico, con peso real y tacto sedoso, hecho para romper la monotonía de un traje azul marino o un punto gris.",
-      "ancho": "",
-      "largo": "",
-      "precio": "",
-      "estado": "disponible",
-      "nueva": true,
-      "fotos": [
-        "fotos/rombos-verdes-1.jpg",
-        "fotos/rombos-verdes-2.jpg",
-        "fotos/rombos-verdes-3.jpg",
-        "fotos/rombos-verdes-4.jpg"
-      ]
-    },
-    {
       "id": "cmxv01dg7",
       "marca": "Versace",
       "nombre": "Cadenas",
@@ -65,24 +29,6 @@
         "fotos/cadenas-2.jpg",
         "fotos/cadenas-3.jpg",
         "fotos/cadenas-4.jpg"
-      ]
-    },
-    {
-      "id": "cmxv0gjlh",
-      "marca": "Pierre Cardin",
-      "nombre": "Ornamentos geométricos",
-      "tejido": "Seda",
-      "desc": "Estampado de medallones ornamentales en azul marino, burdeos y crema, alternando motivos florales y geométricos. Un diseño de inspiración clásica que combina la riqueza del detalle con una paleta de colores sobria y atemporal.",
-      "ancho": "",
-      "largo": "",
-      "precio": "",
-      "estado": "disponible",
-      "nueva": true,
-      "fotos": [
-        "fotos/ornamentos-geometricos-1.jpg",
-        "fotos/ornamentos-geometricos-2.jpg",
-        "fotos/ornamentos-geometricos-3.jpg",
-        "fotos/ornamentos-geometricos-4.jpg"
       ]
     },
     {
