@@ -10,7 +10,8 @@
     "Valentino",
     "Christian Dior",
     "Pierre Balmain",
-    "Versace"
+    "Versace",
+    "Yves Saint Laurent"
   ],
   "corbatas": [
     {
@@ -47,6 +48,24 @@
         "fotos/rombos-azules-2.jpg",
         "fotos/rombos-azules-3.jpg",
         "fotos/rombos-azules-4.jpg"
+      ]
+    },
+    {
+      "id": "cmy39w4zz",
+      "marca": "Yves Saint Laurent",
+      "nombre": "Raquetas",
+      "tejido": "Seda",
+      "desc": "Estampado de raquetas de tenis cruzadas en dorado, alternadas con medallones octogonales y florales en burdeos, azul y amarillo, sobre fondo verde oliva oscuro. Una composición regular y minuciosa, de aire deportivo y clásico, firmada por Yves Saint Laurent.",
+      "ancho": "",
+      "largo": "",
+      "precio": "",
+      "estado": "disponible",
+      "nueva": true,
+      "fotos": [
+        "fotos/raquetas-1.jpg",
+        "fotos/raquetas-2.jpg",
+        "fotos/raquetas-3.jpg",
+        "fotos/raquetas-4.jpg"
       ]
     }
   ]
